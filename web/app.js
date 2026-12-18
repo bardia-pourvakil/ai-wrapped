@@ -435,7 +435,7 @@ function renderRhythm(d) {
         <div class="glass-box">
           <div class="stat-label">Peak Build Hour</div>
           <div class="stat-value">${fmtHour(r.peak_hour)}</div>
-          <div class="stat-note">Plus <strong>${fmtInt(r.codex_late_night_threads)}</strong> midnight–5 AM Codex threads.</div>
+          <div class="stat-note">Plus <strong>${fmtInt(r.codex_late_night_threads)}</strong> midnight–5 AM Codex ${r.codex_late_night_threads === 1 ? "thread" : "threads"}.</div>
           <div class="hourly-bars">${hourBars}</div>
         </div>
         <div class="glass-box">
