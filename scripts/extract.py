@@ -283,9 +283,17 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
         "api_uncached_usd": 0.0,
         "daily_events": collections.defaultdict(list),
     }
-    db_path = os.path.join(home, ".codex", "state_5.sqlite")
-    if not os.path.exists(db_path):
+    codex_home = os.environ.get("CODEX_HOME") or os.path.join(home, ".codex")
+    if not os.path.isdir(codex_home):
         return out
+
+    # Discover newest state_*.sqlite (handles state_4, state_5, state_6, etc.)
+    state_dbs = sorted(
+        glob.glob(os.path.join(codex_home, "state_*.sqlite")),
+        key=lambda p: (os.path.getmtime(p), p),
+        reverse=True,
+    )
+    db_path = state_dbs[0] if state_dbs else os.path.join(codex_home, "state_5.sqlite")
 
     y_start = int(datetime.datetime(year, 1, 1).timestamp())
     y_end = int(datetime.datetime(year + 1, 1, 1).timestamp())
@@ -298,19 +306,28 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
     sub_tok = collections.Counter()
     marathons = []
 
-    try:
+    if os.path.exists(db_path):
+      try:
         conn = open_ro_sqlite(db_path)
-        cols = {r[1] for r in conn.execute("PRAGMA table_info(threads)").fetchall()}
-        select_cols = [
-            "id", "created_at", "tokens_used", "title", "cwd", "source",
-            "model" if "model" in cols else "NULL as model",
-            "reasoning_effort" if "reasoning_effort" in cols else "NULL as reasoning_effort",
-            "agent_nickname" if "agent_nickname" in cols else "NULL as agent_nickname",
-        ]
-        rows = conn.execute(
-            f"SELECT {', '.join(select_cols)} FROM threads WHERE created_at >= ? AND created_at < ?",
-            (y_start, y_end),
-        ).fetchall()
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if "threads" in tables:
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(threads)").fetchall()}
+            select_cols = [
+                "id", "created_at",
+                "tokens_used" if "tokens_used" in cols else "0 as tokens_used",
+                "title" if "title" in cols else "NULL as title",
+                "cwd" if "cwd" in cols else "NULL as cwd",
+                "source" if "source" in cols else "NULL as source",
+                "model" if "model" in cols else "NULL as model",
+                "reasoning_effort" if "reasoning_effort" in cols else "NULL as reasoning_effort",
+                "agent_nickname" if "agent_nickname" in cols else "NULL as agent_nickname",
+            ]
+            rows = conn.execute(
+                f"SELECT {', '.join(select_cols)} FROM threads WHERE created_at >= ? AND created_at < ?",
+                (y_start, y_end),
+            ).fetchall()
+        else:
+            rows = []
         for row in rows:
             tid, created_at, tok, title, cwd, source, raw_model, effort, nickname = row
             tok = int(tok or 0)
@@ -370,11 +387,117 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
                     })
                 out["daily_events"][dkey].append((dt.strftime("%I:%M %p"), "Codex", (title or "").strip()[:80], tok))
         conn.close()
-    except Exception:
+      except Exception:
         pass
 
-    # Optional runtime hours from thread_history_1.sqlite if present
-    hist_db = os.path.join(home, ".codex", "thread_history_1.sqlite")
+    # Fallback: scan Codex JSONL sessions (sessions/**/*.jsonl, archived_sessions/*.jsonl) & history.jsonl
+    # for setups that don't use state_*.sqlite or have a different SQLite schema
+    if out["main_threads"] == 0 and out["tokens_total"] == 0:
+        jsonl_files = (
+            glob.glob(os.path.join(codex_home, "sessions", "**", "*.jsonl"), recursive=True)
+            + glob.glob(os.path.join(codex_home, "archived_sessions", "**", "*.jsonl"), recursive=True)
+        )
+        for jf in jsonl_files:
+            sess_dt = None
+            sess_tok = 0
+            sess_model = None
+            sess_effort = None
+            sess_title = ""
+            try:
+                with open(jf, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        if not line.strip():
+                            continue
+                        try:
+                            ev = json.loads(line)
+                        except Exception:
+                            continue
+                        ts = ev.get("timestamp")
+                        dt = parse_iso(ts) if isinstance(ts, str) else ts_to_dt(ts)
+                        if dt and dt.year == year and sess_dt is None:
+                            sess_dt = dt
+                        payload = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
+                        etype = ev.get("type") or payload.get("type") or ""
+                        if etype in ("session_meta", "turn_context"):
+                            m = payload.get("model") or ev.get("model")
+                            if m:
+                                sess_model = m
+                            ef = payload.get("effort") or payload.get("reasoning_effort")
+                            if ef:
+                                sess_effort = str(ef).strip().lower()
+                        elif etype == "event_msg" and payload.get("type") == "token_count":
+                            info = payload.get("info") or {}
+                            tot_u = info.get("total_token_usage") or {}
+                            t_val = int(tot_u.get("total_tokens") or 0)
+                            if t_val > sess_tok:
+                                sess_tok = t_val
+                        elif etype == "response_item" and payload.get("role") == "user":
+                            content = payload.get("content")
+                            if isinstance(content, list):
+                                for part in content:
+                                    if isinstance(part, dict) and part.get("text"):
+                                        cp = clean_prompt_text(part["text"])
+                                        if cp:
+                                            if not sess_title:
+                                                sess_title = cp
+                                            if sess_dt:
+                                                candidate_prompts.append((cp, sess_dt.strftime("%Y-%m-%d"), "Codex"))
+            except Exception:
+                continue
+            if sess_dt and sess_dt.year == year:
+                dkey = sess_dt.strftime("%Y-%m-%d")
+                out["main_threads"] += 1
+                out["tokens_total"] += sess_tok
+                out["tokens_main"] += sess_tok
+                daily[dkey]["cx"] += 1
+                hourly[sess_dt.hour] += 1
+                if 0 <= sess_dt.hour <= 4:
+                    out["late_night_threads"] += 1
+                pub_model = format_public_model(sess_model)
+                c_usd, u_usd = estimate_codex_cost(pub_model or "default", sess_tok)
+                out["api_cost_usd"] += c_usd
+                out["api_uncached_usd"] += u_usd
+                if pub_model:
+                    model_tok[pub_model] += sess_tok
+                    model_threads[pub_model] += 1
+                if sess_effort:
+                    effort_tok[sess_effort] += sess_tok
+                    effort_threads[sess_effort] += 1
+                if sess_title:
+                    out["daily_events"][dkey].append((sess_dt.strftime("%I:%M %p"), "Codex", sess_title[:80], sess_tok))
+
+        # Also check codex history.jsonl for prompts if still empty
+        hist_jsonl = os.path.join(codex_home, "history.jsonl")
+        if os.path.exists(hist_jsonl):
+            try:
+                with open(hist_jsonl, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        if not line.strip():
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        dt = ts_to_dt(obj.get("ts") or obj.get("timestamp"))
+                        if not dt or dt.year != year:
+                            continue
+                        dkey = dt.strftime("%Y-%m-%d")
+                        if out["main_threads"] == 0:
+                            daily[dkey]["cx"] += 1
+                            hourly[dt.hour] += 1
+                        cp = clean_prompt_text(obj.get("text") or obj.get("prompt") or "")
+                        if cp:
+                            candidate_prompts.append((cp, dkey, "Codex"))
+            except Exception:
+                pass
+
+    # Optional runtime hours from thread_history_*.sqlite if present
+    hist_dbs = sorted(
+        glob.glob(os.path.join(codex_home, "thread_history_*.sqlite")),
+        key=lambda p: (os.path.getmtime(p), p),
+        reverse=True,
+    )
+    hist_db = hist_dbs[0] if hist_dbs else os.path.join(codex_home, "thread_history_1.sqlite")
     if os.path.exists(hist_db):
         try:
             conn = open_ro_sqlite(hist_db)
@@ -435,7 +558,10 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
         "daily_msgs": collections.Counter(),
         "daily_tools": collections.Counter(),
     }
-    claude_dir = os.path.join(home, ".claude")
+    claude_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(home, ".claude")
+    if not os.path.isdir(claude_dir):
+        alt_claude = os.path.join(home, ".config", "claude")
+        claude_dir = alt_claude if os.path.isdir(alt_claude) else claude_dir
     if not os.path.isdir(claude_dir):
         return out
 
@@ -624,6 +750,10 @@ def collect_git(home, year, daily, author_hint=None, extra_dirs=None):
         os.path.join(home, "src"),
         os.path.join(home, "workspace"),
         os.path.join(home, "repos"),
+        os.path.join(home, "github"),
+        os.path.join(home, "work"),
+        os.path.join(home, "Documents", "GitHub"),
+        os.path.join(home, "Documents", "projects"),
     ]:
         if cand and os.path.isdir(cand) and cand not in roots:
             roots.append(cand)

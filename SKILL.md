@@ -30,14 +30,25 @@ If the user pasted a link to `SKILL.md` without cloning first, clone cleanly int
 git clone --depth 1 https://github.com/cxo-dot-dev/ai-wrapped.git ./ai-wrapped-2026
 ```
 
-### Step 2: Run the Deterministic Local Extractor (~5 seconds)
-Run the zero-dependency stdlib Python script to extract exact metrics and write `web/data/wrapped-2026.json` plus a local candidate quote pool (`/tmp/ai-wrapped-candidates.json`):
+### Step 2: Inspect This Machine's Setup & Run the Local Extractor
+**Important — every machine is set up differently!** Treat `scripts/extract.py` as a fast starting point, NOT the final source of truth. Different versions of Codex, Claude Code, Cursor, OS layouts, env vars, and repo folders store data in different places and schemas.
 
-```bash
-python3 scripts/extract.py --out web/data/wrapped-2026.json --candidates /tmp/ai-wrapped-candidates.json
-```
+1. **Quickly inspect what actually exists on disk (read-only):**
+   - Check env overrides (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME`) and inspect directories like `~/.codex`, `~/.claude`, `~/.cursor`, `~/.gemini`, and where the user actually keeps their git repos (e.g. `~/projects`, `~/code`, `~/dev`, `~/work`, `~/github`, `~/Documents`).
+   - Run the zero-dependency stdlib extractor:
+     ```bash
+     python3 scripts/extract.py --out web/data/wrapped-2026.json --candidates /tmp/ai-wrapped-candidates.json
+     ```
+     *(Optional flags: `--year 2026`, `--name "Display Name"`, `--projects-dir <dir>` — pass `--projects-dir` if their repos live elsewhere.)*
 
-*(Optional flags: `--year 2026`, `--name "Display Name"`, `--projects-dir ~/projects` if the user keeps Git repos in a custom directory.)*
+2. **Sanity-check the extracted numbers against what's actually on disk:**
+   - If a tool the user clearly uses (e.g., Codex, Claude Code, Cursor, or Git) came back `0` or suspiciously low compared to the files you saw on disk, **their local version or schema differs from `extract.py`'s defaults** — DO NOT just accept `0`!
+   - Inspect their actual local layout read-only and merge the real data into `web/data/wrapped-2026.json`:
+     - **Codex variations:** Different versions store data in `state_*.sqlite` (with varying table/column names — inspect via `PRAGMA table_info(...)` / `.tables`), `thread_history_*.sqlite`, `sessions/YYYY/MM/DD/*.jsonl`, `archived_sessions/*.jsonl`, `history.jsonl`, or a custom `$CODEX_HOME`.
+     - **Claude Code variations:** Check `$CLAUDE_CONFIG_DIR`, `~/.claude/projects/**/*.jsonl`, `~/.claude/history.jsonl`, `~/.config/claude`, or different JSONL usage field names.
+     - **Cursor variations:** Check `~/.cursor/ai-tracking/`, `~/.cursor/projects/`, and `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (or Linux/Windows equivalents).
+     - **Git variations:** Check all folders where the user keeps repos and match both their `git config user.name` and `git config user.email` (or work + personal emails).
+   - Patch or extend `web/data/wrapped-2026.json` (and `/tmp/ai-wrapped-candidates.json`) with the real numbers you discovered so every tool they actually used is accurately represented.
 
 ### Step 2b: Discover Any Other Local AI Tools & Sessions You’re Aware Of
 Do **not** stop at just the built-in paths in `extract.py`! Check read-only for any other local AI coding / agent session logs on the user's machine (including your own agent's local history if different), such as:
