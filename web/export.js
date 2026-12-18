@@ -2,6 +2,8 @@
 // CXO.DEV Swiss Editorial × 16-Bit Pixel Craft (Zero Gradients, Zero Full-Red Grounds)
 import { renderFleetScene, renderSlideVignette } from "./px-scenes.js";
 import { invaderCells, invaderInk } from "./invader.js";
+import { renderGraphic4x5 } from "./graphic-4x5-export.js";
+import { renderTallSlide } from "./tall-export.js";
 
 const fmtInt = (n) => Math.round(n || 0).toLocaleString("en-US");
 const fmtUsd = (n) => `$${Math.round(n || 0).toLocaleString("en-US")}`;
@@ -29,7 +31,8 @@ function fmtHour(h) {
 }
 
 export const FORMAT_DIMS = {
-  "4:5": { w: 1080, h: 1350, label: "4:5 Feed (1080×1350)" },
+  "4:5": { w: 1080, h: 1350, label: "4:5 Graphic (1080×1350)" },
+  "x-tall": { w: 600, h: 1600, label: "X Tall Strip (600×1600)" },
   "16:9": { w: 1600, h: 900, label: "16:9 X Card (1600×900)" },
   "9:16": { w: 1080, h: 1920, label: "9:16 Story (1080×1920)" },
 };
@@ -883,13 +886,16 @@ export async function drawCollectiblePoster(canvas, d, { format = "4:5", themeKe
       padX: 12,
       height: 28,
     });
+    const sigItem = d.moments?.spicy?.[0];
+    const sigQ = privacy ? (d.archetype?.tagline || "Ship fast, audit swarms, roast slop on sight.") : (sigItem?.quote || d.archetype?.tagline || "Ship fast, audit swarms, roast slop on sight.");
+    const sigMeta = privacy ? `${d.meta?.year || 2026} AI WRAPPED` : `${fmtDateShort(sigItem?.date || "")} · ${(sigItem?.tool || "AI").toUpperCase()}  //  ${(sigItem?.tag || "VERBATIM RECEIPT").toUpperCase()}`;
     ctx.fillStyle = t.cardFg;
     ctx.font = '700 32px "Space Grotesk", -apple-system, sans-serif';
-    wrapText(ctx, "“NO ONE IS SHARING THE ROBOT WHAT ARE YOU TALKING ABOUT”", pad + 26, qY + 92, W - pad * 2 - 52, 42, 2);
+    wrapText(ctx, `“${sigQ}”`, pad + 26, qY + 92, W - pad * 2 - 52, 42, 2);
 
     ctx.fillStyle = t.cardMuted;
     ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText("DEC 14 · CLAUDE CODE  //  ALL-CAPS REALITY CHECK", pad + 26, qY + qH - 20);
+    ctx.fillText(sigMeta, pad + 26, qY + qH - 20);
   }
 
   drawFooterBar(ctx, W, H, pad, t, logo);
@@ -905,6 +911,15 @@ export async function renderSlideCardCanvas(
   { format = "4:5", themeKey = "auto", privacy = false } = {}
 ) {
   if (!canvas || !d) return;
+
+  if (format === "4:5") {
+    await renderGraphic4x5(canvas, slideId, d, { themeKey, privacy });
+    return;
+  }
+  if (format === "x-tall") {
+    await renderTallSlide(canvas, slideId, d, { themeKey, privacy });
+    return;
+  }
 
   const resolvedThemeKey = themeKey === "auto" ? SLIDE_DEFAULT_THEME[slideId] || "ink" : themeKey;
 
@@ -1873,7 +1888,7 @@ export async function renderSlideCardCanvas(
 
     const ny = drawEditorialHeadline(
       ctx,
-      "*Aristotle* burned 1.64B tokens overthinking things. Classic Aristotle.",
+      `*${brain.name}* burned ${fmtTokens(brain.tokens)} tokens overthinking things. Classic ${brain.name}.`,
       pad,
       topStart + (isWide ? 44 : 50),
       contentW,
