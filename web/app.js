@@ -452,6 +452,8 @@ function renderWildest(d) {
   const topTitle = w.headline || `${fullDate}: your highest-scoring activity day of ${wy}.`;
   const day = d.rhythm.daily.find((item) => item.d === w.date) || {};
   const commits = w.git_commits ?? day.gt ?? 0;
+  const claudePrompts = w.claude_prompts ?? day.cl ?? 0;
+  const scoreExplanation = w.score_explanation || `4 × direct Codex threads + Claude prompts + 2 × Cursor commits + 3 × Antigravity runs + 2 × Git commits${day.oc ? " + 4 × OpenCode sessions" : ""}`;
 
   const beats = (w.timeline || []).map((b) => `
     <div class="tl-item">
@@ -488,8 +490,8 @@ function renderWildest(d) {
         </div>
         <div class="glass-box">
           <div class="stat-label">Claude Code Sprint</div>
-          <div class="stat-value" style="color:var(--cxo-cobalt)">${fmtInt(w.claude_msgs)} msgs</div>
-          <div class="stat-note">Triggering <strong>${fmtInt(w.claude_tools)}</strong> tool calls in a single day.</div>
+          <div class="stat-value" style="color:var(--cxo-cobalt)">${fmtInt(claudePrompts)} prompts</div>
+          <div class="stat-note">${fmtInt(w.claude_msgs)} message events · ${fmtInt(w.claude_tools)} tool calls.</div>
         </div>
         <div class="glass-box">
           <div class="stat-label">Git Shipping</div>
@@ -498,7 +500,7 @@ function renderWildest(d) {
         </div>
       </div>
 
-      <p class="stat-note">Score: 4 × direct Codex threads + Claude prompts + 2 × Cursor commits + 3 × Antigravity runs + 2 × Git commits${day.oc ? " + 4 × OpenCode sessions" : ""}.</p>
+      <p class="stat-note">Score: ${escapeHtml(scoreExplanation)}.</p>
       <div class="timeline-list">${beats}</div>
     </div>
   `;

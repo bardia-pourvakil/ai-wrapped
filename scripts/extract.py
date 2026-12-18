@@ -693,7 +693,11 @@ def collect_git(home, year, daily, author_hint=None, extra_dirs=None):
         if os.path.exists(os.path.join(root, ".git")):
             repo_dirs.append(root)
             continue
-        for entry in os.listdir(root):
+        try:
+            entries = os.listdir(root)
+        except OSError:
+            continue
+        for entry in entries:
             if entry.startswith("."):
                 continue
             full = os.path.join(root, entry)

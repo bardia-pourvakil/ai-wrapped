@@ -1447,6 +1447,7 @@ export async function renderSlideCardCanvas(
     const day = d.rhythm.daily.find((item) => item.d === w.date) || {};
     const score = w.activity_score ?? day.s ?? 0;
     const commits = w.git_commits ?? day.gt ?? 0;
+    const claudePrompts = w.claude_prompts ?? day.cl ?? 0;
     const wildestHeadline = `${fmtDateShort(w.date)}: ${fmtInt(score)} activity points — your peak day.`;
 
     // Iconic red-top calendar stamp
@@ -1513,7 +1514,7 @@ export async function renderSlideCardCanvas(
       const cH = Math.floor((footerTop - cY - 18 - 20) / 3);
       [
         { k: "CODEX SWARM", v: `${w.codex_main} threads · ${w.codex_subagents} agents`, col: "#FF3707" },
-        { k: "CLAUDE SPRINT", v: `${fmtInt(w.claude_msgs)} msgs · ${fmtInt(w.claude_tools)} tools`, col: "#1A22D6" },
+        { k: "CLAUDE SPRINT", v: `${fmtInt(claudePrompts)} prompts · ${fmtInt(w.claude_tools)} tools`, col: "#1A22D6" },
         { k: "GIT SHIPPING", v: `${fmtInt(commits)} commits`, col: t.cardFg },
       ].forEach((s, i) => {
         const sy = cY + i * (cH + 10);
@@ -1544,7 +1545,7 @@ export async function renderSlideCardCanvas(
       drawStatRow(
         [
           { label: "Codex Threads", val: `${w.codex_main}`, note: `${w.codex_subagents} agents · ${w.codex_guardian} reviews` },
-          { label: "Claude Sprint", val: `${fmtInt(w.claude_msgs)}`, note: `${fmtInt(w.claude_tools)} tool calls` },
+          { label: "Claude Prompts", val: `${fmtInt(claudePrompts)}`, note: `${fmtInt(w.claude_tools)} tool calls` },
           { label: "Git Shipping", val: `${fmtInt(commits)}`, note: "commits" },
         ],
         pad,
