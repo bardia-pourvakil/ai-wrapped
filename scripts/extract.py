@@ -379,7 +379,28 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
         try:
             conn = open_ro_sqlite(hist_db)
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-            if "turns" in tables:
+            if "thread_turns" in tables:
+                tcols = {r[1] for r in conn.execute("PRAGMA table_info(thread_turns)").fetchall()}
+                if {"started_at", "completed_at", "duration_ms"}.issubset(tcols):
+                    # Newer Codex records elapsed time in milliseconds. Some
+                    # historical turns only have a completion time and duration.
+                    r = conn.execute(
+                        """
+                        SELECT COUNT(*), SUM(MAX(0, duration_ms))
+                        FROM (
+                            SELECT duration_ms,
+                                   COALESCE(started_at, completed_at - duration_ms / 1000.0) AS turn_start
+                            FROM thread_turns
+                            WHERE duration_ms IS NOT NULL
+                        )
+                        WHERE turn_start >= ? AND turn_start < ?
+                        """,
+                        (y_start, y_end),
+                    ).fetchone()
+                    if r:
+                        out["turns_count"] = int(r[0] or 0)
+                        out["runtime_hours"] = round(float(r[1] or 0) / 3600000.0, 1)
+            elif "turns" in tables:
                 tcols = {r[1] for r in conn.execute("PRAGMA table_info(turns)").fetchall()}
                 if {"started_at", "ended_at"}.issubset(tcols):
                     r = conn.execute(

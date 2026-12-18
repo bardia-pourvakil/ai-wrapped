@@ -1363,7 +1363,7 @@ export async function renderSlideCardCanvas(
       const leftW = 860;
       drawStatRow(
         [
-          { label: "Active Streak", val: `${h.longest_streak}d`, note: `${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)}` },
+          { label: "Longest Streak", val: `${h.longest_streak}d`, note: `${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)}` },
           { label: "Year Active", val: `${h.active_days_pct}%`, note: `${r.weekend_active_days} weekend days` },
           { label: "Peak Hour", val: fmtHour(r.peak_hour), note: `${r.codex_late_night_threads} late-night runs` },
         ],
@@ -1429,7 +1429,7 @@ export async function renderSlideCardCanvas(
 
       drawStatRow(
         [
-          { label: "Active Streak", val: `${h.longest_streak} days`, note: `${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)}` },
+          { label: "Longest Streak", val: `${h.longest_streak} days`, note: `${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)}` },
           { label: "Year Active", val: `${h.active_days_pct}%`, note: `${h.active_days}/${d.meta.days_elapsed} days` },
           { label: "Weekends", val: `${r.weekend_active_days}d`, note: `${r.codex_late_night_threads} midnight runs` },
         ],

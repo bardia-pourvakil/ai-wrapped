@@ -319,7 +319,7 @@ function renderCompute(d) {
         <div class="glass-box">
           <div class="stat-label">Codex Agent Runtime</div>
           <div class="stat-value accent-gold">${fmtInt(h.agent_runtime_hours)} hrs</div>
-          <div class="stat-note"><strong>${h.agent_runtime_days} full 24-hour days</strong> across ${fmtInt(d.codex.turns_count)} turns (~40 workweeks of AI labor).</div>
+          <div class="stat-note"><strong>${h.agent_runtime_days} full 24-hour days</strong> across ${fmtInt(d.codex.turns_count)} turns (~${(h.agent_runtime_hours / 40).toFixed(1)} workweeks of AI labor).</div>
         </div>
         <div class="glass-box">
           <div class="stat-label">Claude Output Generated</div>
@@ -428,9 +428,9 @@ function renderRhythm(d) {
 
       <div class="grid-3">
         <div class="glass-box">
-          <div class="stat-label">Active Streak</div>
+          <div class="stat-label">Longest Streak</div>
           <div class="stat-value accent-gold">${h.longest_streak} days</div>
-          <div class="stat-note">${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)} (unbroken today).</div>
+          <div class="stat-note">${fmtDateShort(h.streak_start)} → ${fmtDateShort(h.streak_end)}${h.streak_end === r.daily[r.daily.length - 1]?.d ? " (ongoing)" : ""}.</div>
         </div>
         <div class="glass-box">
           <div class="stat-label">Peak Build Hour</div>
