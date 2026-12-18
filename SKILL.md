@@ -39,6 +39,8 @@ python3 scripts/extract.py --out web/data/wrapped-2026.json --candidates /tmp/ai
 
 *(Optional flags: `--year 2026`, `--name "Display Name"`, `--projects-dir ~/projects` if the user keeps Git repos in a custom directory.)*
 
+Inspect the available local project directories first. Pass `--projects-dir` for each directory containing Git repositories, including organization subdirectories. Check that Codex runtime and turn counts are plausible and that Claude transcript activity appears in the daily heatmap even when CLI history is missing. Newer Codex versions use `thread_turns.duration_ms`; cumulative runtime can include concurrent agents.
+
 ### Step 2b: Discover Any Other Local AI Tools & Sessions You’re Aware Of
 Do **not** stop at just the built-in paths in `extract.py`! Check read-only for any other local AI coding / agent session logs on the user's machine (including your own agent's local history if different), such as:
 - **Windsurf** (`~/.codeium/windsurf`)
@@ -57,6 +59,8 @@ When you find real 2026 sessions in any of those tools:
 3. Add each detected tool into `ecosystem.tool_stack` and increment `headline.connected_tools` and `ecosystem.connected_tools_total`.
 4. Include any great secret-free candidate prompts from those tools when curating quotes in Step 3.
 
+After merging additional activity, recompute all dependent statistics together, including active days, streak dates, monthly totals, archetype traits, and the wildest day's activity score, counts and timeline. Obtain real per-day counts for the selected date; do not carry over a prior day's details or infer subagent/review counts. The wildest-day score is a weighted activity heuristic (4 × direct Codex threads + Claude prompts + 2 × Cursor commits + 3 × Antigravity runs + 2 × Git commits), not a measure of elapsed time or token usage. Explain any additional tool weights used.
+
 ### Step 3: Curate the Comedy & Wildest Day Story (~15 seconds)
 Read `/tmp/ai-wrapped-candidates.json` (which contains only short candidate prompts and top-day activity summaries — never raw secrets). Using those real local receipts, polish **three fields** in `web/data/wrapped-2026.json`:
 
@@ -73,6 +77,11 @@ Verify `web/data/wrapped-2026.json` has:
 - Zero alpha / EAP / codename / preview model strings
 - Zero API keys, tokens, or secrets
 - Valid JSON syntax
+- No placeholder quotes presented as verbatim receipts, and no sample-user dates, counts, model names, or project names in the actual slide copy or exports.
+- The longest streak's dates agree with the heatmap. An ongoing streak should end on the last day covered by the data.
+- Privacy Mode masks repository names, private session titles and quotes. Use a reviewed `public_quote` or a generic placeholder when a quote cannot safely be shared.
+
+Click through the local deck and inspect Share Card Studio previews (including the wildest day and workstreams). Compare the viewer and exported statistics against the JSON, especially single-tool or empty sections and singular/plural counts. Fix recurring extraction, formatting, or rendering defects in `scripts/extract.py`, `web/app.js`, and `web/export.js` so subsequent runs benefit; never commit the user's generated JSON or candidates.
 
 ### Step 5: Launch Locally & Open Browser Automatically
 Start the built-in no-cache local server and open the user's browser straight to Slide 1:

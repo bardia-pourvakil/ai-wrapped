@@ -248,7 +248,7 @@ function drawMissionControlDiorama(cv, t, FL, C, pal) {
     cv.rect(px + 1, FL, 4, 6, C.ink3);
   });
 
-  // ---- LEFT WING: Tall Overflowing 146B Token Vault & Gold Meter Tower ----
+  // ---- LEFT WING: Token Vault & Gold Meter Tower ----
   const mx = 66, my = FL - 70;
   cv.rect(mx + 3, my + 3, 52, 64, C.ink0);
   cv.rect(mx, my, 52, 64, pal.rackBody);
@@ -256,8 +256,8 @@ function drawMissionControlDiorama(cv, t, FL, C, pal) {
   // Top glowing marquee header
   cv.rect(mx + 4, my + 4, 44, 11, C.org);
   cv.rect(mx + 4, my + 4, 44, 1, C.orgH);
-  const tw146 = PX.textW("146B", 1);
-  PX.drawPixText(cv, "146B", mx + Math.round((52 - tw146) / 2), my + 7, C.paper, 1);
+  const tokenLabelWidth = PX.textW("TOKENS", 1);
+  PX.drawPixText(cv, "TOKENS", mx + Math.round((52 - tokenLabelWidth) / 2), my + 7, C.paper, 1);
 
   // Glass token chamber with animated surging gold/orange bars
   cv.rect(mx + 6, my + 18, 40, 38, C.ink0);
@@ -505,7 +505,7 @@ export function renderSlideVignette(canvasEl, kind = "compute", themeKey = "ink"
     PX.drawBot(cv, "rocket", "jump", "pink", 240, FL - 61, { scale: 3 });
     PX.drawBot(cv, "ai-brain", "cheer", "lightblue", 160, my, { scale: 2 });
   } else if (kind === "compute") {
-    // Datacenter rack + spinning gears + steam + 146B display
+    // Datacenter rack + spinning gears + steam + token display
     PX.drawGear(cv, 72, 74, 20, C.ink4, C.ink6, C.ink1, 0.4);
     PX.drawGear(cv, 102, 54, 13, C.gld, C.gldH, C.gldS, 1.1);
     PX.drawSteam(cv, 182, 46, t, isPaper ? C.pap4 : C.ink5);
@@ -517,8 +517,8 @@ export function renderSlideVignette(canvasEl, kind = "compute", themeKey = "ink"
     cv.rect(tx, ty, 92, 94, C.ink2);
     cv.strokeRect(tx, ty, 92, 94, C.paper);
     cv.rect(tx + 6, ty + 6, 80, 20, C.org);
-    const tw = PX.textW("146.0B", 2);
-    PX.drawPixText(cv, "146.0B", tx + Math.round((92 - tw) / 2), ty + 11, C.paper, 2);
+    const tw = PX.textW("TOKENS", 2);
+    PX.drawPixText(cv, "TOKENS", tx + Math.round((92 - tw) / 2), ty + 11, C.paper, 2);
 
     // Blade rows with glowing status bars
     for (let r = 0; r < 5; r++) {

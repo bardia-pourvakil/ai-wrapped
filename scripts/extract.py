@@ -282,6 +282,7 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
         "api_cost_usd": 0.0,
         "api_uncached_usd": 0.0,
         "daily_events": collections.defaultdict(list),
+        "daily_counts": collections.defaultdict(collections.Counter),
     }
     db_path = os.path.join(home, ".codex", "state_5.sqlite")
     if not os.path.exists(db_path):
@@ -322,6 +323,9 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
             src = (source or "").lower()
             is_guardian = "guardian" in src or (raw_model or "").lower() == "codex-auto-review"
             is_sub = ("subagent" in src or bool(nickname)) and not is_guardian
+            day_counts = out["daily_counts"][dkey]
+            day_counts["tokens"] += tok
+            day_counts["reviews" if is_guardian else "subagents" if is_sub else "direct"] += 1
 
             out["tokens_total"] += tok
             if is_guardian:
@@ -362,13 +366,13 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
                 if tok >= 50_000_000:
                     repo = os.path.basename((cwd or "").rstrip("/")) or "Workspace"
                     marathons.append({
-                        "title": (title or "Deep Session").strip()[:78],
+                        "title": clean_t[:78] or "Deep Codex session",
                         "date": dkey,
                         "tokens": tok,
                         "model": pub_model or "Codex",
                         "workstream": repo,
                     })
-                out["daily_events"][dkey].append((dt.strftime("%I:%M %p"), "Codex", (title or "").strip()[:80], tok))
+                out["daily_events"][dkey].append((dt.strftime("%I:%M %p"), "Codex", clean_t[:80] or "Codex session", tok))
         conn.close()
     except Exception:
         pass
@@ -455,12 +459,14 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
         "api_uncached_usd": 0.0,
         "daily_msgs": collections.Counter(),
         "daily_tools": collections.Counter(),
+        "monthly_sessions": collections.Counter(),
     }
     claude_dir = os.path.join(home, ".claude")
     if not os.path.isdir(claude_dir):
         return out
 
     slash_counts = collections.Counter()
+    cli_hours = collections.defaultdict(collections.Counter)
     # history.jsonl
     hist_path = os.path.join(claude_dir, "history.jsonl")
     if os.path.exists(hist_path):
@@ -481,6 +487,7 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
                     out["cli_prompts"] += 1
                     daily[dkey]["cl"] += 1
                     hourly[dt.hour] += 1
+                    cli_hours[dkey][dt.hour] += 1
                     disp = (obj.get("display") or "").strip()
                     if disp.startswith("/"):
                         cmd = disp.split()[0][:32]
@@ -495,11 +502,13 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
     # Project JSONL transcripts
     model_tok = collections.Counter()
     model_msgs = collections.Counter()
+    transcript_prompts = collections.Counter()
+    transcript_hours = collections.defaultdict(collections.Counter)
     proj_root = os.path.join(claude_dir, "projects")
     if os.path.isdir(proj_root):
         for path in glob.glob(os.path.join(proj_root, "**", "*.jsonl"), recursive=True):
             is_sub = "subagents" in path.split(os.sep) or os.path.basename(path).startswith("agent-")
-            saw_year = False
+            first_day = None
             try:
                 with open(path, "r", encoding="utf-8", errors="ignore") as f:
                     for line in f:
@@ -512,14 +521,24 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
                         dt = parse_iso(obj.get("timestamp"))
                         if not dt or dt.year != year:
                             continue
-                        saw_year = True
                         dkey = dt.strftime("%Y-%m-%d")
+                        first_day = min(first_day, dkey) if first_day else dkey
                         t_type = obj.get("type")
                         msg = obj.get("message") or {}
 
                         if t_type == "user":
                             out["daily_msgs"][dkey] += 1
                             content = msg.get("content")
+                            has_text = isinstance(content, str) and bool(content.strip())
+                            if isinstance(content, list):
+                                has_text = any(
+                                    isinstance(item, dict) and item.get("type") == "text"
+                                    and str(item.get("text") or "").strip()
+                                    for item in content
+                                )
+                            if not is_sub and has_text:
+                                transcript_prompts[dkey] += 1
+                                transcript_hours[dkey][dt.hour] += 1
                             if isinstance(content, str):
                                 cp = clean_prompt_text(content)
                                 if cp:
@@ -548,11 +567,20 @@ def collect_claude(home, year, daily, hourly, candidate_prompts):
                                 out["daily_tools"][dkey] += tc
             except Exception:
                 continue
-            if saw_year:
+            if first_day:
                 if is_sub:
                     out["subagent_sessions"] += 1
                 else:
                     out["sessions"] += 1
+                    out["monthly_sessions"][first_day[:7]] += 1
+
+    # CLI history can be missing or incomplete. Use transcript prompts on those
+    # dates without adding duplicate CLI records for the same activity.
+    for dkey, count in transcript_prompts.items():
+        if count > daily[dkey]["cl"]:
+            daily[dkey]["cl"] = count
+            hourly.subtract(cli_hours[dkey])
+            hourly.update(transcript_hours[dkey])
 
     # Scheduled tasks
     sched_dir = os.path.join(claude_dir, "scheduled-tasks")
@@ -614,13 +642,14 @@ def collect_skills(home):
         os.path.join(home, ".agents", "skills"),
         os.path.join(home, ".claude", "skills"),
         os.path.join(home, ".codex", "skills"),
+        os.path.join(home, ".codex", "plugins", "cache"),
     ]:
         if not os.path.isdir(root):
             continue
-        for entry in sorted(os.listdir(root)):
-            skill_md = os.path.join(root, entry, "SKILL.md")
+        for skill_md in sorted(glob.glob(os.path.join(root, "**", "SKILL.md"), recursive=True)):
             if not os.path.isfile(skill_md):
                 continue
+            entry = os.path.basename(os.path.dirname(skill_md))
             desc = ""
             try:
                 txt = open(skill_md, "r", encoding="utf-8", errors="ignore").read(2500)
@@ -916,7 +945,7 @@ def extract_all(home, year, user_name, extra_project_dirs=None):
             "label": label,
             "codex_main": cx_m,
             "claude_cli": cl_m,
-            "claude_sessions": max(0, cl_m // 10),
+            "claude_sessions": claude["monthly_sessions"][ym],
             "cursor_commits": cursor_m[ym],
             "antigravity": ag_m[ym],
         })
@@ -973,7 +1002,8 @@ def extract_all(home, year, user_name, extra_project_dirs=None):
 
     # Wildest day
     wd_iso = best_day[0]
-    wd_events = codex["daily_events"].get(wd_iso, [])[:5]
+    wd_counts = codex["daily_counts"][wd_iso]
+    wd_events = sorted(codex["daily_events"].get(wd_iso, []), key=lambda x: datetime.datetime.strptime(x[0], "%I:%M %p"))[:5]
     wd_timeline = [
         {"time": tm, "tool": tl, "title": ttl or "Active build sprint", "detail": f"{tok/1e6:.1f}M tokens" if tok >= 1e6 else "Local agent session"}
         for tm, tl, ttl, tok in wd_events
@@ -1038,10 +1068,14 @@ def extract_all(home, year, user_name, extra_project_dirs=None):
         },
         "wildest_day": {
             "date": wd_iso,
-            "tokens_total": sum(x[3] for x in wd_events),
+            "tokens_total": wd_counts["tokens"],
+            "activity_score": best_day[1],
+            "git_commits": daily[wd_iso]["gt"],
+            "cursor_commits": daily[wd_iso]["cu"],
+            "claude_prompts": daily[wd_iso]["cl"],
             "codex_main": daily[wd_iso]["cx"],
-            "codex_subagents": max(0, daily[wd_iso]["cx"] * 2),
-            "codex_guardian": 0,
+            "codex_subagents": wd_counts["subagents"],
+            "codex_guardian": wd_counts["reviews"],
             "claude_msgs": claude["daily_msgs"][wd_iso] or daily[wd_iso]["cl"],
             "claude_tools": claude["daily_tools"][wd_iso],
             "antigravity_runs": daily[wd_iso]["ag"],
@@ -1049,14 +1083,14 @@ def extract_all(home, year, user_name, extra_project_dirs=None):
         },
         "eras": eras,
         "unified_models": unified,
-        "codex": {k: v for k, v in codex.items() if k != "daily_events"},
-        "claude": {k: v for k, v in claude.items() if k not in ("daily_msgs", "daily_tools")},
+        "codex": {k: v for k, v in codex.items() if k not in ("daily_events", "daily_counts")},
+        "claude": {k: v for k, v in claude.items() if k not in ("daily_msgs", "daily_tools", "monthly_sessions")},
         "workstreams": workstreams,
         "linguistics": ling,
         "moments": {
-            "spicy": spicy_c[:5] or [{"quote": "No spicy prompts captured yet — you stayed remarkably calm in 2026.", "date": end_date.isoformat(), "tool": "Local Logs", "tag": "Zen Mode"}],
-            "happy": happy_c[:5] or [{"quote": "Shipped clean code all year with zero drama.", "date": end_date.isoformat(), "tool": "Local Logs", "tag": "Quiet Builder"}],
-            "funny": funny_c[:5] or [{"quote": "Strictly business in 2026 — zero side quests detected.", "date": end_date.isoformat(), "tool": "Local Logs", "tag": "Locked In"}],
+            "spicy": spicy_c[:5],
+            "happy": happy_c[:5],
+            "funny": funny_c[:5],
         },
         "ecosystem": {
             "connected_tools_total": len(detected_agents),
