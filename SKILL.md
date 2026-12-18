@@ -22,6 +22,8 @@ Generate the user's personal **2026 AI Wrapped** strictly on their local machine
 
 ## Step-by-Step Procedure
 
+Treat this procedure as a baseline for the agent, not a fixed inventory of software or a required schema. Discover the current machine's tools and local data locations using read-only checks. Paths, database versions, transcript formats, and available metrics can differ by OS, app version, and configuration. A useful Wrapped may come from just one source. If a collector misses a tool or metric, inspect the actual local format, adapt or add a collector as appropriate, and continue with the available evidence. Leave unavailable data empty or explain the limitation; never substitute an example user's numbers or invent activity. Keep reusable fixes generic and carry them into the bundle rather than hardcoding any user's paths, project names, dates, or models.
+
 ### Step 1: Locate or Clone the `ai-wrapped` Bundle
 If this skill was installed locally, use its own folder (`scripts/extract.py` and `web/`).  
 If the user pasted a link to `SKILL.md` without cloning first, clone cleanly into a local working directory (e.g., `./ai-wrapped-2026` or `/tmp/ai-wrapped-2026`):
@@ -39,7 +41,7 @@ python3 scripts/extract.py --out web/data/wrapped-2026.json --candidates /tmp/ai
 
 *(Optional flags: `--year 2026`, `--name "Display Name"`, `--projects-dir ~/projects` if the user keeps Git repos in a custom directory.)*
 
-Inspect the available local project directories first. Pass `--projects-dir` for each directory containing Git repositories, including organization subdirectories. Check that Codex runtime and turn counts are plausible and that Claude transcript activity appears in the daily heatmap even when CLI history is missing. Newer Codex versions use `thread_turns.duration_ms`; cumulative runtime can include concurrent agents.
+Inspect the available local project directories first. Pass `--projects-dir` for extra directories containing Git repositories, including organization subdirectories. Check that runtime and turn counts are plausible whenever a tool exposes timings, and that transcript activity appears in the daily heatmap even when a CLI history is missing. For example, some Codex versions use `thread_turns.duration_ms`, while others use a different schema. Cumulative runtime can include concurrent agents.
 
 ### Step 2b: Discover Any Other Local AI Tools & Sessions You’re Aware Of
 Do **not** stop at just the built-in paths in `extract.py`! Check read-only for any other local AI coding / agent session logs on the user's machine (including your own agent's local history if different), such as:
@@ -59,7 +61,7 @@ When you find real 2026 sessions in any of those tools:
 3. Add each detected tool into `ecosystem.tool_stack` and increment `headline.connected_tools` and `ecosystem.connected_tools_total`.
 4. Include any great secret-free candidate prompts from those tools when curating quotes in Step 3.
 
-After merging additional activity, recompute all dependent statistics together, including active days, streak dates, monthly totals, archetype traits, and the wildest day's activity score, counts and timeline. Obtain real per-day counts for the selected date; do not carry over a prior day's details or infer subagent/review counts. The wildest-day score is a weighted activity heuristic (4 × direct Codex threads + Claude prompts + 2 × Cursor commits + 3 × Antigravity runs + 2 × Git commits), not a measure of elapsed time or token usage. Explain any additional tool weights used.
+After merging additional activity, recompute all dependent statistics together, including active days, streak dates, monthly totals, archetype traits, and the wildest day's activity score, counts and timeline. Obtain real per-day counts for the selected date; do not carry over a prior day's details or infer subagent/review counts. The extractor's default wildest-day score is a weighted activity heuristic (4 × direct Codex threads + Claude prompts + 2 × Cursor commits + 3 × Antigravity runs + 2 × Git commits). Adapt the inputs or scoring to available sources when it makes the story more meaningful, and explain the calculation on the slide.
 
 ### Step 3: Curate the Comedy & Wildest Day Story (~15 seconds)
 Read `/tmp/ai-wrapped-candidates.json` (which contains only short candidate prompts and top-day activity summaries — never raw secrets). Using those real local receipts, polish **three fields** in `web/data/wrapped-2026.json`:

@@ -261,6 +261,17 @@ def canonical_repo_name(name_or_url):
     return s
 
 
+def find_versioned_db(directory, stem):
+    """Select the latest numbered local database if this Codex build has one."""
+    candidates = []
+    for path in glob.glob(os.path.join(directory, f"{stem}_*.sqlite")):
+        match = re.fullmatch(rf"{re.escape(stem)}_(\d+)\.sqlite", os.path.basename(path))
+        if match and os.path.isfile(path):
+            candidates.append((int(match.group(1)), path))
+    unversioned = os.path.join(directory, f"{stem}.sqlite")
+    return max(candidates)[1] if candidates else unversioned
+
+
 def collect_codex(home, year, daily, hourly, candidate_prompts):
     out = {
         "main_threads": 0,
@@ -284,9 +295,8 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
         "daily_events": collections.defaultdict(list),
         "daily_counts": collections.defaultdict(collections.Counter),
     }
-    db_path = os.path.join(home, ".codex", "state_5.sqlite")
-    if not os.path.exists(db_path):
-        return out
+    codex_dir = os.path.join(home, ".codex")
+    db_path = find_versioned_db(codex_dir, "state")
 
     y_start = int(datetime.datetime(year, 1, 1).timestamp())
     y_end = int(datetime.datetime(year + 1, 1, 1).timestamp())
@@ -378,7 +388,7 @@ def collect_codex(home, year, daily, hourly, candidate_prompts):
         pass
 
     # Optional runtime hours from thread_history_1.sqlite if present
-    hist_db = os.path.join(home, ".codex", "thread_history_1.sqlite")
+    hist_db = find_versioned_db(codex_dir, "thread_history")
     if os.path.exists(hist_db):
         try:
             conn = open_ro_sqlite(hist_db)
@@ -680,10 +690,25 @@ def collect_git(home, year, daily, author_hint=None, extra_dirs=None):
 
     repo_dirs = []
     for root in roots:
+        if os.path.exists(os.path.join(root, ".git")):
+            repo_dirs.append(root)
+            continue
         for entry in os.listdir(root):
+            if entry.startswith("."):
+                continue
             full = os.path.join(root, entry)
-            if os.path.isdir(os.path.join(full, ".git")):
+            if os.path.exists(os.path.join(full, ".git")):
                 repo_dirs.append(full)
+            elif os.path.isdir(full):
+                # Organization/project-group folders are common under ~/code.
+                # Look one level deeper, without traversing repository contents.
+                try:
+                    for child in os.listdir(full):
+                        nested = os.path.join(full, child)
+                        if not child.startswith(".") and os.path.exists(os.path.join(nested, ".git")):
+                            repo_dirs.append(nested)
+                except OSError:
+                    continue
 
     seen_commits = set()
     repo_counts = collections.Counter()
@@ -691,7 +716,7 @@ def collect_git(home, year, daily, author_hint=None, extra_dirs=None):
     since = f"{year}-01-01"
     until = f"{year + 1}-01-01"
 
-    for rdir in repo_dirs:
+    for rdir in dict.fromkeys(os.path.realpath(path) for path in repo_dirs):
         try:
             rem = subprocess.run(
                 ["git", "-C", rdir, "remote", "get-url", "origin"],

@@ -54,6 +54,15 @@ class CodexRuntimeTests(unittest.TestCase):
         self.assertEqual(result["turns_count"], 0)
         self.assertEqual(result["runtime_hours"], 0.0)
 
+    def test_newer_numbered_history_is_discovered_without_state(self):
+        (self.codex_dir / "state_5.sqlite").unlink()
+        with sqlite3.connect(self.codex_dir / "thread_history_2.sqlite") as conn:
+            conn.execute("CREATE TABLE thread_turns (started_at, completed_at, duration_ms)")
+            conn.execute("INSERT INTO thread_turns VALUES (?, ?, ?)", (self.start, self.start + 3600, 3600000))
+        result = self.collect()
+        self.assertEqual(result["turns_count"], 1)
+        self.assertEqual(result["runtime_hours"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
