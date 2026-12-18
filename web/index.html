@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Wrapped 2026 — CXO.DEV</title>
+  <meta name="description" content="Claire Vo's 2026 AI Wrapped across Claude Code, Codex, Cursor, Antigravity & Git — plus the 100% local open-source skill to generate yours in 20 seconds." />
+  <meta property="og:title" content="AI Wrapped 2026 — 146B Tokens, $55.7K API Value, 100% Local" />
+  <meta property="og:description" content="Explore Claire Vo's 2026 AI Wrapped and generate your own 20-slide 16-bit deck locally with zero uploads." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cxo.dev/wrapped" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/mark-cxo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=20261217c" />
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand-mark" href="https://cxo.dev" target="_blank" rel="noopener noreferrer" aria-label="CXO.dev">
+        <img src="./assets/brand/logo-cxo-dev-white.svg" alt="CXO.DEV" class="brand-logo-img" />
+        <span class="brand-sep">//</span>
+        <span>AI WRAPPED 2026</span>
+      </a>
+      <div class="topbar-controls">
+        <button id="privacyToggle" class="pill-btn" type="button" aria-pressed="false" title="Mask private client or internal project names for public sharing">
+          <span aria-hidden="true">🔒</span>
+          <span id="privacyLabel">Privacy Mode: Off</span>
+        </button>
+        <button id="autoplayToggle" class="pill-btn" type="button" aria-pressed="false">
+          <span aria-hidden="true">▶</span>
+          <span id="autoplayLabel">Auto-Play</span>
+        </button>
+        <button id="sourcesBtn" class="pill-btn" type="button">Sources</button>
+        <button id="jumpPosterBtn" class="pill-btn accent" type="button">Poster &amp; Share ↓</button>
+      </div>
+    </header>
+
+    <main class="stage-frame">
+      <section id="storyDeck" class="story-deck" data-theme="cover" aria-roledescription="carousel" aria-label="2026 AI Wrapped Story">
+        <canvas id="wipeCanvas" class="pixel-wipe-canvas" aria-hidden="true"></canvas>
+        <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+        <nav id="progressRail" class="progress-rail" aria-label="Story progress"></nav>
+
+        <div id="slideViewport" class="slide-viewport" aria-live="polite">
+          <div class="slide-content">
+            <p class="kicker">Loading 2026 telemetry…</p>
+          </div>
+        </div>
+
+        <footer class="deck-footer">
+          <button id="prevBtn" class="nav-btn" type="button">← Prev</button>
+          <div class="footer-center">
+            <div id="slideCounter" class="slide-counter">01 / 20</div>
+            <button id="shareSlideBtn" class="share-icon-btn" type="button" title="Share / Download Slide PNG (S)" aria-label="Share or download slide as PNG">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <path d="M8 2.2v7.6M4.8 6.8L8 10l3.2-3.2M2.5 13h11"/>
+              </svg>
+            </button>
+          </div>
+          <button id="nextBtn" class="nav-btn" type="button">Next →</button>
+        </footer>
+      </section>
+    </main>
+
+    <footer class="creator-bar">
+      <span>
+        Created by <strong>Claire Vo</strong> · Founder of
+        <a href="https://cxo.dev" target="_blank" rel="noopener noreferrer">cxo.dev</a>
+        · Host of
+        <a href="https://www.youtube.com/@howiaipodcast" target="_blank" rel="noopener noreferrer">How I AI (YouTube)</a>
+      </span>
+      <span class="creator-hints">← / → navigate · S save slide · P privacy mode</span>
+    </footer>
+  </div>
+
+  <dialog id="sourcesDialog" class="info-dialog" aria-labelledby="sourcesTitle">
+    <div class="dialog-head">
+      <h2 id="sourcesTitle">Sources, Scope &amp; Privacy</h2>
+      <button id="closeSourcesBtn" class="pill-btn" type="button">Close ✕</button>
+    </div>
+    <div class="dialog-body">
+      <p>
+        Every number in this experience was extracted locally on Mac (Jan 1 – Dec 17, 2026) with zero external uploads.
+      </p>
+      <ul>
+        <li><strong>Codex:</strong> <code>~/.codex/state_5.sqlite</code> &amp; <code>thread_history_1.sqlite</code> (threads, subagents, Guardian reviews, tokens, turn runtimes).</li>
+        <li><strong>Claude Code:</strong> <code>~/.claude/projects/*/*.jsonl</code> (Jul–Dec retained transcripts, token usage &amp; tool calls), <code>history.jsonl</code> (Jan–Nov CLI prompts), and <code>scheduled-tasks/</code>.</li>
+        <li><strong>Cursor:</strong> <code>~/.cursor/ai-tracking/ai-code-tracking.db</code>, <code>projects/*/agent-transcripts</code>, and <code>plans/*.plan.md</code>.</li>
+        <li><strong>Antigravity CLI &amp; OpenClaw:</strong> <code>~/.gemini/antigravity-cli/conversations</code>, <code>~/.openclaw</code>, and <code>~/.agents/skills</code>.</li>
+        <li><strong>Git Shipping Receipts:</strong> Local git repos in <code>~/projects</code> filtered to commits authored by Claire Vo and deduplicated by canonical remote + commit SHA.</li>
+        <li><strong>API Market Cost:</strong> Computed from 2026 per-model API rate cards using exact Claude Code token buckets and sampled Codex cache/uncached/output ratios.</li>
+      </ul>
+      <p>
+        <strong>Privacy Mode (P):</strong> Toggling Privacy Mode masks internal project names across every slide, per-slide PNG exports, and the final collectible poster.
+      </p>
+    </div>
+  </dialog>
+
+  <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareDialogTitle">
+    <div class="share-dialog-shell">
+      <div class="share-preview-pane">
+        <div class="share-canvas-stage">
+          <canvas id="sharePreviewCanvas" class="share-preview-canvas" aria-label="Live shareable PNG preview"></canvas>
+        </div>
+        <div id="shareDimLabel" class="share-dim-label">1080 × 1350 PX · PNG</div>
+      </div>
+
+      <div class="share-controls-pane">
+        <div class="share-dialog-head">
+          <div>
+            <div class="share-kicker">SHARE CARD STUDIO</div>
+            <h2 id="shareDialogTitle">Slide PNG Export</h2>
+          </div>
+          <button id="closeShareBtn" class="share-close-btn" type="button" aria-label="Close Share Card Studio">✕</button>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Format</span>
+          <div class="choice-row" id="shareFormatRow">
+            <button class="choice-btn active" data-sfmt="4:5" type="button">4:5 Feed</button>
+            <button class="choice-btn" data-sfmt="16:9" type="button">16:9 X Card</button>
+            <button class="choice-btn" data-sfmt="9:16" type="button">9:16 Story</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">CXO.dev Palette</span>
+          <div class="choice-row" id="shareThemeRow">
+            <button class="choice-btn active" data-stheme="auto" type="button"><span class="swatch-dot auto"></span>Auto</button>
+            <button class="choice-btn" data-stheme="ink" type="button"><span class="swatch-dot ink"></span>CXO Ink</button>
+            <button class="choice-btn" data-stheme="paper" type="button"><span class="swatch-dot paper"></span>Paper</button>
+            <button class="choice-btn" data-stheme="indigo" type="button"><span class="swatch-dot indigo"></span>Cobalt</button>
+            <button class="choice-btn" data-stheme="gold" type="button"><span class="swatch-dot gold"></span>Gold</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Privacy Masking</span>
+          <div class="choice-row">
+            <button id="sharePrivacyBtn" class="choice-btn" type="button" aria-pressed="false">Privacy Mode: Off</button>
+          </div>
+        </div>
+
+        <div class="share-actions-stack">
+          <button id="shareDownloadBtn" class="arcade-btn accent-cta" type="button">Download High-Res PNG ↓</button>
+          <button id="shareCopyImgBtn" class="arcade-btn paper" type="button">Copy PNG Image 📋</button>
+          <button id="shareDownloadAllBtn" class="arcade-btn" type="button">Download All 20 Slides (.zip) ↓</button>
+          <a id="shareXLink" class="arcade-btn red" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">Share on X ↗</a>
+        </div>
+
+        <div id="shareStatusNote" class="share-status-note" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    if (new URLSearchParams(location.search).get("embed") === "1") {
+      document.documentElement.classList.add("is-embed");
+    }
+  </script>
+  <script src="./px-engine.js?v=20261217c"></script>
+  <script type="module" src="./app.js?v=20261217c"></script>
+</body>
+</html>

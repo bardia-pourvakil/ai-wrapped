@@ -1,0 +1,35 @@
+{
+  "name": "@cxo-dev/ai-wrapped",
+  "version": "1.0.0",
+  "description": "100% local 2026 AI Wrapped across Claude Code, Codex, Cursor, Antigravity, OpenClaw & Git — with 16-bit collectible posters and 20-slide PNG packs.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "ai-wrapped": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "web/",
+    "SKILL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "ai-wrapped",
+    "claude-code",
+    "codex",
+    "cursor",
+    "developer-tools",
+    "cxo-dev",
+    "agent-skill"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cxo-dot-dev/ai-wrapped.git"
+  },
+  "homepage": "https://cxo.dev/wrapped",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+web/data/wrapped-2026.json
+tmp/
+*.zip
