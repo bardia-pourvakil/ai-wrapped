@@ -78,14 +78,17 @@ When you find real 2026 sessions in any of those tools:
 3. Add each detected tool into `ecosystem.tool_stack` and increment `headline.connected_tools` and `ecosystem.connected_tools_total`.
 4. Include any great secret-free candidate prompts from those tools when curating quotes in Step 3.
 
-### Step 3: Curate the Comedy & Wildest Day Story (~15 seconds)
-Read `/tmp/ai-wrapped-candidates.json` (which contains only short candidate prompts and top-day activity summaries — never raw secrets). Using those real local receipts, polish **three fields** in `web/data/wrapped-2026.json`:
+### Step 3: Curate the Comedy, Wildest Day & Bespoke Archetype (~15 seconds)
+Read `/tmp/ai-wrapped-candidates.json` (which contains only short candidate prompts and top-day activity summaries — never raw secrets). Using those real local receipts, polish **five fields** in `web/data/wrapped-2026.json`:
 
 1. **`moments.spicy`** (up to 5 verbatim prompts where the user roasted bad output, called out slop, used ALL-CAPS, or set firm boundaries — funny, authentic, zero secrets, zero alpha/EAP names).
 2. **`moments.happy`** (up to 5 verbatim prompts showing genuine excitement, `10/10` praise, trust, or late-night delegation).
 3. **`moments.funny`** (up to 5 verbatim prompts showing hilarious side quests, founder existentialism, family/hobby builds, or out-of-context gold — NEVER referencing alpha/EAP models).
 4. **`wildest_day.timeline`** (4–5 crisp chronological beats telling the story of their single biggest day of the year from the real timestamps in `candidates.json`).
-5. **`archetype.tagline`** (a sharp, witty 1–2 sentence custom tagline tailored to their real stats!).
+5. **`archetype.title` AND `archetype.tagline` — MAKE IT BESPOKE & CREATIVE:**
+   - **Do NOT settle for `"THE FLEET COMMANDER"` or a generic multi-agent label.** Most heavy AI builders run lots of agents and tokens — that's table stakes, not what makes *this* person funny or unique!
+   - Look closely at their actual personality fingerprint: their funniest side quests, favorite projects, recurring obsessions, schedule quirks (2 AM deploys vs. 6 AM dawn sprints vs. weekend founder), prompting style (4-word sniper vs. 400-word spec writer vs. ALL-CAPS design roaster vs. ultra-polite), model switching habits, or wild skill collection.
+   - Write a **sharp, original, 2–4 word ALL-CAPS `archetype.title`** (≤ 26 characters so it fits cleanly on the Slide 1 stamp and Slide 19 trading card badge) — e.g. `"THE 2 A.M. MIGRATOR"`, `"THE CSS PERFECTIONIST"`, `"THE SERIAL REWRITER"`, `"THE SIDE-QUEST GOBLIN"`, `"THE POLITE SABOTEUR"`, `"THE MCP HOARDER"`, `"THE ALL-CAPS DIRECTOR"`, `"THE WEEKEND FOUNDER"`, `"THE ONE-LINER SNIPER"`, `"THE ULTRA-THINK MAXIMALIST"` — paired with a witty 1–2 sentence **`archetype.tagline`** referencing their real 2026 receipts!
 
 Delete `/tmp/ai-wrapped-candidates.json` right after updating `web/data/wrapped-2026.json`.
 
